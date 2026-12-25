@@ -849,7 +849,6 @@ ULONGLONG GetMSCount(void)
 	return ullRet;
 }
 
-// TODO: Fix #3: I think this is buggy and hangs when the pointer is too close to the upper or lower bounds of the map. Bug might be in PRACXCheckScroll, though.
 bool DoScroll(double x, double y)
 {
 	bool fScrolled = false;
@@ -1079,10 +1078,22 @@ void __stdcall PRACXCheckScroll(void)
 		{
 			ullOldTickCount = ullNewTickCount;
 
+			double dOldOffsetX = m_dScrollOffsetX;
+			double dOldOffsetY = m_dScrollOffsetY;
+
 			if (DoScroll(dx, dy))
 				fScrolledAtAll = true;
 			else
+			{
+				// Already at the map's scroll limit: leave the loop so the rest of
+				// the UI can run. Compare the fractional offsets, as a slow scroll
+				// can take several passes to move a whole pixel.
+				if (!m_fScrollDragging && (dx || dy) &&
+					m_dScrollOffsetX == dOldOffsetX && m_dScrollOffsetY == dOldOffsetY)
+					fScrolled = false;
+
 				Sleep(0);
+			}
 
 			ullNewTickCount = GetMSCount();
 
